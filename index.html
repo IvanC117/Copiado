@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#050a12" />
+<title>RELIC // Protocolo de transferencia neural</title>
+<style>
+  :root {
+    --bg: #050a12;
+    --cyan: #63f6ff;
+    --cyan-soft: rgba(99,246,255,.18);
+    --text: #e8fbff;
+    --muted: #78949f;
+    --line: rgba(99,246,255,.19);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    overflow-x: hidden;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(0,115,135,.17), transparent 42%),
+      radial-gradient(ellipse at 50% 100%, rgba(0,48,72,.18), transparent 55%),
+      #050a12;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .27;
+    background-image: linear-gradient(rgba(99,246,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(99,246,255,.055) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: linear-gradient(to bottom, transparent, black 16%, black 80%, transparent);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: .12;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(130,245,255,.12) 4px);
+  }
+  .screen { min-height: 100vh; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 30px 22px 24px; position: relative; }
+  .topline { width: min(980px, 100%); display: flex; justify-content: space-between; align-items: center; gap: 15px; color: var(--muted); font: 10px/1.4 Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 9px; height: 9px; border: 1px solid var(--cyan); transform: rotate(45deg); box-shadow: 0 0 12px var(--cyan); }
+  .connection { display: flex; align-items: center; gap: 8px; }
+  .led { width: 6px; height: 6px; border-radius: 50%; background: #62ffb1; box-shadow: 0 0 10px #62ffb1; }
+  main { width: min(900px, 100%); flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px 0 28px; text-align: center; }
+  .eyebrow { color: var(--cyan); letter-spacing: .32em; font: 11px/1.5 Consolas, monospace; text-transform: uppercase; margin-bottom: 13px; opacity: .85; }
+  h1 { margin: 0; font-size: clamp(29px, 5vw, 54px); line-height: 1.06; letter-spacing: .11em; font-weight: 650; text-shadow: 0 0 28px rgba(99,246,255,.2); }
+  .subtitle { color: #819da9; font-size: 13px; letter-spacing: .08em; margin: 15px 0 0; }
+  .separator { width: min(460px, 80%); height: 1px; margin: 28px 0 20px; background: linear-gradient(90deg, transparent, var(--line), transparent); }
+  .brain-area { width: min(510px, 94vw); min-height: 285px; display: flex; align-items: center; justify-content: center; position: relative; margin: 0 auto 8px; }
+  .brain-area::before { content: ""; position: absolute; width: 73%; aspect-ratio: 1; border: 1px solid rgba(99,246,255,.11); border-radius: 50%; box-shadow: 0 0 70px rgba(15,190,213,.08), inset 0 0 70px rgba(15,190,213,.04); }
+  .orbit { position: absolute; width: 92%; height: 68%; border: 1px dashed rgba(99,246,255,.13); border-radius: 50%; transform: rotate(-12deg); }
+  #brainWrap { width: 100%; position: relative; z-index: 1; opacity: 0; transform: scale(.88); filter: drop-shadow(0 0 18px rgba(40,225,255,.27)); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+  .has-started #brainWrap { opacity: 1; transform: scale(1); }
+  #brainSvg { width: 100%; display: block; overflow: visible; transform: scaleX(.84) scaleY(1.08); transform-origin: center; }
+  .brain-outline { fill: rgba(16,57,72,.2); stroke: rgba(119,244,255,.95); stroke-width: 3; stroke-linejoin: round; }
+  .folds { fill: none; stroke: rgba(117,231,242,.67); stroke-width: 2.2; stroke-linecap: round; opacity: .7; }
+  .brain-inner { fill: none; stroke: rgba(99,246,255,.22); stroke-width: 1; }
+  .scan { position: absolute; width: 82%; height: 2px; left: 9%; top: 50%; z-index: 3; opacity: 0; background: linear-gradient(90deg, transparent, #8cffff, transparent); box-shadow: 0 0 15px 3px rgba(85,239,255,.45); }
+  .has-started .scan { opacity: .8; animation: scan 3.2s linear infinite; }
+  @keyframes scan { 0% { transform: translateY(-115px); } 100% { transform: translateY(115px); } }
+  .idle-mark { color: rgba(99,246,255,.28); font: 11px Consolas, monospace; letter-spacing: .2em; position: absolute; z-index: 0; transition: opacity .3s; }
+  .has-started .idle-mark { opacity: 0; }
+  .readout { width: min(520px, 94vw); min-height: 104px; margin-top: 5px; }
+  .readout-top { display: flex; justify-content: space-between; align-items: center; font: 10px Consolas, monospace; letter-spacing: .12em; color: var(--muted); margin-bottom: 10px; }
+  #percent { color: var(--cyan); font-size: 15px; text-shadow: 0 0 12px rgba(99,246,255,.6); }
+  .progress-track { height: 5px; background: rgba(99,246,255,.09); border: 1px solid rgba(99,246,255,.18); overflow: hidden; opacity: .45; transition: opacity .5s; }
+  .has-started .progress-track { opacity: 1; }
+  #progressBar { height: 100%; width: 0%; background: linear-gradient(90deg, #147d9b, #63f6ff, #c4ffff); box-shadow: 0 0 16px #63f6ff; transition: width .12s linear; }
+  #status { color: #91aab4; font: 11px/1.6 Consolas, monospace; letter-spacing: .09em; margin-top: 13px; min-height: 18px; text-transform: uppercase; }
+  .actions { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 24px; }
+  button { font: 11px Consolas, monospace; letter-spacing: .19em; text-transform: uppercase; cursor: pointer; color: #041016; background: var(--cyan); border: 1px solid var(--cyan); padding: 15px 28px; min-width: 205px; box-shadow: 0 0 22px rgba(99,246,255,.2); transition: transform .2s, box-shadow .2s, background .2s; }
+  button:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(99,246,255,.42); background: #b4fcff; }
+  button:active { transform: translateY(0); }
+  button.secondary { color: var(--cyan); background: transparent; min-width: auto; padding: 14px 18px; box-shadow: none; border-color: rgba(99,246,255,.35); }
+  button.secondary:hover { background: rgba(99,246,255,.08); }
+  button.eject { color: #1b0b04; background: #ffae55; border-color: #ffc17c; box-shadow: 0 0 24px rgba(255,145,61,.25); }
+  button.eject:hover { background: #ffd09d; box-shadow: 0 0 34px rgba(255,145,61,.55); }
+  .ejected #brainWrap { opacity: 0; transform: scale(.72) translateY(25px); filter: drop-shadow(0 0 26px rgba(255,145,61,.55)); }
+  .ejected .brain-area::before { border-color: rgba(255,174,85,.22); box-shadow: 0 0 70px rgba(255,145,61,.12), inset 0 0 70px rgba(255,145,61,.06); }
+  button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+  .bottomline { width: min(980px, 100%); display: flex; justify-content: space-between; gap: 14px; color: #4d6975; font: 9px Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  .bottomline span:last-child { text-align: right; }
+  .complete h1 { animation: pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { from { text-shadow: 0 0 14px rgba(99,246,255,.18); } to { text-shadow: 0 0 32px rgba(99,246,255,.8); } }
+  @media (max-width: 600px) {
+    .screen { padding: 22px 16px 18px; }
+    .topline, .bottomline { font-size: 8px; letter-spacing: .1em; }
+    .brain-area { min-height: 245px; }
+    .subtitle { font-size: 11px; line-height: 1.6; }
+    button { width: 100%; }
+    .actions { width: min(360px, 100%); }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <header class="topline">
+    <div class="brand"><span class="brand-mark"></span><span>NeuroLab // RELIC-07</span></div>
+    <div class="connection"><span class="led"></span><span id="connectionText">Sistema en espera</span></div>
+  </header>
+
+  <main id="main">
+    <div class="eyebrow">RELIC // Protocolo de transferencia de engrama</div>
+    <h1 id="title">INICIALIZAR RELIC</h1>
+    <div class="separator"></div>
+
+    <div class="brain-area" id="brainArea">
+      <div class="orbit"></div>
+      <div class="idle-mark">ESPERANDO ENLACE NEURAL</div>
+      <div id="brainWrap" aria-label="Ilustración de un cerebro llenándose">
+        <svg id="brainSvg" viewBox="0 0 500 360" role="img" aria-label="Cerebro digital">
+          <defs>
+            <clipPath id="brainClip">
+              <path d="M250 48 C230 24 191 18 166 37 C140 17 103 28 92 59 C56 56 31 86 38 119 C10 138 14 178 34 197 C20 227 43 260 74 264 C83 296 119 310 148 292 C173 319 214 310 234 288 C245 302 255 302 266 288 C286 310 327 319 352 292 C381 310 417 296 426 264 C457 260 480 227 466 197 C486 178 490 138 462 119 C469 86 444 56 408 59 C397 28 360 17 334 37 C309 18 270 24 250 48 Z"/>
+            </clipPath>
+            <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#baffff"/>
+              <stop offset=".24" stop-color="#38e9ff"/>
+              <stop offset="1" stop-color="#087da8"/>
+            </linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path class="brain-outline" d="M250 48 C230 24 191 18 166 37 C140 17 103 28 92 59 C56 56 31 86 38 119 C10 138 14 178 34 197 C20 227 43 260 74 264 C83 296 119 310 148 292 C173 319 214 310 234 288 C245 302 255 302 266 288 C286 310 327 319 352 292 C381 310 417 296 426 264 C457 260 480 227 466 197 C486 178 490 138 462 119 C469 86 444 56 408 59 C397 28 360 17 334 37 C309 18 270 24 250 48 Z"/>
+          <g clip-path="url(#brainClip)">
+            <rect x="0" y="0" width="500" height="360" fill="rgba(4,23,34,.62)"/>
+            <g id="fillGroup" transform="translate(0 368)">
+              <path d="M0 14 C45 -1 77 28 125 14 C172 0 207 27 250 13 C293 -1 331 28 375 14 C420 0 457 25 500 12 L500 380 L0 380 Z" fill="url(#liquid)" opacity=".95"/>
+              <path d="M0 14 C45 -1 77 28 125 14 C172 0 207 27 250 13 C293 -1 331 28 375 14 C420 0 457 25 500 12" fill="none" stroke="#d9ffff" stroke-width="3" filter="url(#glow)"/>
+              <path d="M0 35 C60 20 90 46 145 32 S240 47 300 31 S420 45 500 31" fill="none" stroke="rgba(220,255,255,.4)" stroke-width="1.5"/>
+            </g>
+            <path class="brain-inner" d="M250 50 C242 104 258 145 250 190 C244 228 251 266 250 296"/>
+            <path d="M74 80 C120 58 145 91 130 120 C116 147 85 133 77 165 M47 177 C76 160 104 174 96 201 C89 223 62 226 61 244 M113 52 C98 80 119 91 142 83 M164 42 C147 69 169 85 190 75 M184 111 C152 127 155 159 181 165 C205 170 220 143 205 125 M112 215 C143 193 170 215 157 239 C148 256 122 254 113 272 M170 275 C192 249 220 266 215 285 M426 80 C380 58 355 91 370 120 C384 147 415 133 423 165 M453 177 C424 160 396 174 404 201 C411 223 438 226 439 244 M387 52 C402 80 381 91 358 83 M336 42 C353 69 331 85 310 75 M316 111 C348 127 345 159 319 165 C295 170 280 143 295 125 M388 215 C357 193 330 215 343 239 C352 256 378 254 387 272 M330 275 C308 249 280 266 285 285" class="folds"/>
+          </g>
+          <path d="M250 48 C230 24 191 18 166 37 C140 17 103 28 92 59 C56 56 31 86 38 119 C10 138 14 178 34 197 C20 227 43 260 74 264 C83 296 119 310 148 292 C173 319 214 310 234 288 C245 302 255 302 266 288 C286 310 327 319 352 292 C381 310 417 296 426 264 C457 260 480 227 466 197 C486 178 490 138 462 119 C469 86 444 56 408 59 C397 28 360 17 334 37 C309 18 270 24 250 48 Z" fill="none" stroke="#8bfbff" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+        </svg>
+      </div>
+      <div class="scan"></div>
+    </div>
+
+    <section class="readout" aria-live="polite">
+      <div class="readout-top"><span>SINCRONIZACIÓN DEL ENGRAMA</span><span id="percent">0%</span></div>
+      <div class="progress-track"><div id="progressBar"></div></div>
+      <div id="status">En espera de autorización...</div>
+    </section>
+
+    <div class="actions">
+      <button id="startBtn" type="button">▶ &nbsp; Iniciar extracción</button>
+      <button id="ejectBtn" class="eject" type="button" hidden>⏏ &nbsp; EXPULSAR RELIC</button>
+      <button id="resetBtn" class="secondary" type="button" hidden>Reiniciar RELIC</button>
+    </div>
+  </main>
+
+  <footer class="bottomline"><span>NEUROLAB // DIVISIÓN RELIC</span><span id="footerState">ID: RELIC-NX-07 · MODO SIMULACIÓN</span></footer>
+</div>
+<script>
+(() => {
+  const screen = document.getElementById('screen');
+  const main = document.getElementById('main');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const ejectBtn = document.getElementById('ejectBtn');
+  const progressBar = document.getElementById('progressBar');
+  const percent = document.getElementById('percent');
+  const status = document.getElementById('status');
+  const fillGroup = document.getElementById('fillGroup');
+  const connectionText = document.getElementById('connectionText');
+  const footerState = document.getElementById('footerState');
+  const title = document.getElementById('title');
+  const duration = 18000; // Duración de la secuencia: 18 segundos.
+  let startedAt = 0;
+  let frame = null;
+  let running = false;
+
+  const messages = [
+    [0, 'Estableciendo enlace neural...'],
+    [12, 'Escaneando patrones sinápticos...'],
+    [28, 'Extrayendo engrama de memoria...'],
+    [47, 'Codificando recuerdos episódicos...'],
+    [68, 'Volcando conciencia al RELIC...'],
+    [86, 'Verificando integridad del constructo...'],
+    [97, 'Sellando matriz de memoria...']
+  ];
+
+  function render(value) {
+    const p = Math.max(0, Math.min(100, value));
+    percent.textContent = `${Math.floor(p)}%`;
+    progressBar.style.width = `${p}%`;
+    // El líquido asciende desde la base hasta llenar toda la silueta.
+    fillGroup.setAttribute('transform', `translate(0 ${368 - (p / 100) * 380})`);
+    let current = messages[0][1];
+    for (const [threshold, message] of messages) if (p >= threshold) current = message;
+    status.textContent = current;
+  }
+
+  function finish() {
+    running = false;
+    cancelAnimationFrame(frame);
+    render(100);
+    status.textContent = 'ENGRAMA TRANSFERIDO. Integridad del RELIC: 100%.';
+    title.textContent = 'RELIC SINCRONIZADO';
+    main.classList.add('complete');
+    connectionText.textContent = 'Enlace neural estable';
+    footerState.textContent = 'ID: RELIC-NX-07 · ENGRAMA INTEGRADO';
+    startBtn.hidden = true;
+    ejectBtn.hidden = false;
+  }
+
+  function tick(now) {
+    if (!running) return;
+    const progress = Math.min(100, ((now - startedAt) / duration) * 100);
+    render(progress);
+    if (progress >= 100) finish();
+    else frame = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    startedAt = performance.now();
+    screen.classList.add('has-started');
+    connectionText.textContent = 'Conexión activa';
+    footerState.textContent = 'ID: RELIC-NX-07 · EXTRAYENDO ENGRAMA';
+    startBtn.disabled = true;
+    startBtn.textContent = 'Extrayendo...';
+    render(0);
+    frame = requestAnimationFrame(tick);
+  }
+
+  function eject() {
+    ejectBtn.hidden = true;
+    screen.classList.add('ejected');
+    main.classList.remove('complete');
+    title.textContent = 'RELIC EXPULSADO';
+    status.textContent = 'EXPULSIÓN COMPLETADA. Enlace neural interrumpido.';
+    connectionText.textContent = 'Dispositivo desconectado';
+    footerState.textContent = 'ID: RELIC-NX-07 · RELIC EXPULSADO';
+    resetBtn.hidden = false;
+  }
+
+  function reset() {
+    running = false;
+    cancelAnimationFrame(frame);
+    screen.classList.remove('has-started', 'ejected');
+    main.classList.remove('complete');
+    render(0);
+    title.textContent = 'INICIALIZAR RELIC';
+    status.textContent = 'En espera de autorización...';
+    connectionText.textContent = 'Sistema en espera';
+    footerState.textContent = 'ID: RELIC-NX-07 · MODO SIMULACIÓN';
+    startBtn.disabled = false;
+    startBtn.hidden = false;
+    startBtn.textContent = '▶   Iniciar extracción';
+    ejectBtn.hidden = true;
+    resetBtn.hidden = true;
+  }
+
+  startBtn.addEventListener('click', start);
+  ejectBtn.addEventListener('click', eject);
+  resetBtn.addEventListener('click', reset);
+  render(0);
+})();
+</script>
+</body>
+</html>
